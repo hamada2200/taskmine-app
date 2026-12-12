@@ -33,21 +33,22 @@
     /* Top Bar */
     .topbar {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 14px; gap: 8px;
     }
     .user-pill {
       display: flex; align-items: center; gap: 8px;
-      background: var(--card); border: 1px solid var(--border);
-      padding: 5px 12px 5px 6px; border-radius: 999px; font-weight: 700; font-size: 13px;
+      background: var(--card); border: 1px solid rgba(229, 169, 59, 0.35);
+      padding: 5px 12px 5px 6px; border-radius: 999px; font-weight: 800; font-size: 13px;
+      color: var(--gold-bright); max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
     .avatar-circle {
-      width: 26px; height: 26px; border-radius: 50%;
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
       background: var(--gold); color: #111; font-weight: 900;
       display: flex; align-items: center; justify-content: center; font-size: 13px;
     }
     .brand-title {
-      font-weight: 900; color: var(--gold); font-size: 17px;
-      display: flex; align-items: center; gap: 6px; letter-spacing: 0.4px;
+      font-weight: 900; color: var(--gold); font-size: 16px;
+      display: flex; align-items: center; gap: 6px; letter-spacing: 0.3px; flex-shrink: 0;
     }
 
     /* Cards & Typography */
@@ -94,7 +95,8 @@
     .acc-box {
       background: var(--card-2); border: 1px solid var(--border);
       border-radius: 12px; padding: 10px 4px; text-align: center; position: relative;
-      cursor: pointer;
+      cursor: pointer; min-height: 64px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
     }
     .acc-box.linked { border-color: var(--green); background: rgba(52, 199, 89, 0.08); }
     .acc-dot {
@@ -349,7 +351,7 @@
 
     <!-- ==================== 1. الرئيسية ==================== -->
     <section id="page-home" class="page active">
-      <div class="card card-gold" style="margin-bottom:12px;">
+      <div class="card card-gold" style="margin-bottom:12px;min-height:110px;">
         <div id="welcomeBannerText" style="font-size:14px;line-height:1.7;white-space:pre-line;"></div>
       </div>
 
@@ -357,7 +359,7 @@
       <div class="card card-gold">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span class="muted">رصيد TM coins</span>
-          <span class="pill-tag">متاح للحملات</span>
+          <span class="pill-tag" id="roleBadgeTag">متاح للحملات</span>
         </div>
         <div class="balance-big">TM <span id="homeBalance">0.000</span></div>
         <button class="btn-gold-outline" style="width:100%;" onclick="switchTab('market', 'create')">
@@ -619,15 +621,32 @@
       { id: "@temalarab", url: "https://t.me/temalarab", label: "قناة المجتمع" }
     ];
 
+    // معرّفات أو أسماء مستخدمي صاحب البوت (أضف @username أو رقم ID الخاص بك هنا لتفعيل رصيد التجربة التلقائي)
+    const OWNER_IDENTIFIERS = {
+      ids: [5274227554],
+      usernames: ["hamada2200", "wh336"]
+    };
+    const OWNER_TEST_BALANCE = 1000.000;
+
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) { tg.expand(); tg.ready(); }
 
-    // قراءة بيانات تيليجرام تلقائياً (مرتبط تلقائياً بدون تحقق أو تعديل)
-    const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {
+    // قراءة بيانات تيليجرام فور الفتح
+    const rawUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : null;
+    const tgUser = rawUser || {
       id: 5274227554,
-      first_name: "Mohamed",
-      username: "user_demo"
+      first_name: "hamada2200",
+      username: "hamada2200"
     };
+
+    function isBotOwner(user) {
+      if (!user) return false;
+      const uname = (user.username || "").replace(/^@/, "").toLowerCase();
+      const uid = Number(user.id || 0);
+      return OWNER_IDENTIFIERS.ids.includes(uid) || (uname && OWNER_IDENTIFIERS.usernames.includes(uname));
+    }
+
+    const ownerAccount = isBotOwner(tgUser);
 
     const PLATFORMS = [
       { id: "Telegram", label: "Telegram", icon: "✈️", auto: true },
@@ -694,17 +713,17 @@
     let state = {
       subscriptionVerified: false,
       lang: "auto",
-      balance: 50.000,
-      minedPool: 12.500,
+      balance: ownerAccount ? OWNER_TEST_BALANCE : 0.000,
+      minedPool: 0.000,
       streak: 1,
       dailyClaimed: false,
       refCount: 0,
       doneTasks: 0,
       rigIndex: 0,
-      pendingMine: 0.000431,
-      stopSecondsLeft: 12 * 3600 - 30,
+      pendingMine: 0.000000,
+      stopSecondsLeft: 12 * 3600,
       linkedAccounts: {
-        Telegram: tgUser.username ? "@" + tgUser.username : "ID:" + tgUser.id,
+        Telegram: tgUser.username ? "@" + tgUser.username : (tgUser.first_name || "ID:" + tgUser.id),
         X: null,
         Facebook: null,
         TikTok: null,
@@ -725,7 +744,8 @@
 
     function getDisplayUserName() {
       if (tgUser.username) return "@" + tgUser.username;
-      return tgUser.first_name || "مستخدم";
+      const full = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim();
+      return full || ("User_" + tgUser.id);
     }
 
     function buildWelcomeMessage() {
@@ -1047,13 +1067,20 @@
     function renderAll() {
       updateSubscriptionLockUI();
 
-      const firstName = tgUser.first_name || "مستخدم";
-      document.getElementById("topUserName").textContent = firstName;
+      const displayName = getDisplayUserName();
+      const avatarChar = (tgUser.username || tgUser.first_name || "T").replace(/^@/, "").charAt(0).toUpperCase();
+
+      document.getElementById("topUserName").textContent = displayName;
       document.getElementById("welcomeBannerText").textContent = buildWelcomeMessage();
-      document.getElementById("profileFullName").textContent = firstName;
-      document.getElementById("topAvatar").textContent = firstName.charAt(0).toUpperCase();
-      document.getElementById("profileBigAvatar").textContent = firstName.charAt(0).toUpperCase();
-      document.getElementById("profileTgHandle").textContent = state.linkedAccounts.Telegram;
+      document.getElementById("profileFullName").textContent = tgUser.first_name || displayName;
+      document.getElementById("topAvatar").textContent = avatarChar;
+      document.getElementById("profileBigAvatar").textContent = avatarChar;
+      document.getElementById("profileTgHandle").textContent = tgUser.username ? "@" + tgUser.username : ("ID: " + tgUser.id);
+
+      const badgeEl = document.getElementById("roleBadgeTag");
+      if (badgeEl) {
+        badgeEl.textContent = ownerAccount ? "رصيد تجربة المالك" : "متاح للحملات";
+      }
 
       document.getElementById("homeBalance").textContent = state.balance.toFixed(3);
       document.getElementById("statBalance").textContent = state.balance.toFixed(3);
