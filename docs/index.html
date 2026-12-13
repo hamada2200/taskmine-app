@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -121,9 +120,7 @@ label{font-size:11px;color:#c6bda9;display:block}
   <div class="balance-head"><span data-i18n="taskBalance">رصيد عملات المهام</span><span class="coin">◈ TM COINS</span></div>
   <div class="balance-num" id="balance">—</div>
   <div class="balance-foot" data-i18n="balanceFoot">تُستخدم TM للمهام والحملات والمكافآت فقط</div>
-  <div class="balance-actions">
-   <button class="btn btn-gold" onclick="showPage('tasks')" data-i18n="collectCoins">اجمع العملات</button>
-  </div>
+  <div class="balance-actions"><button class="btn btn-gold" onclick="showPage('tasks')" data-i18n="collectCoins">اجمع العملات</button></div>
  </section>
  <section class="section">
   <div class="section-head"><div class="section-title" data-i18n="accountSummary">ملخص حسابك</div><span class="pill" data-i18n="yourAccount">حسابك</span></div>
@@ -181,7 +178,7 @@ label{font-size:11px;color:#c6bda9;display:block}
   <div class="progress"><span id="miningProgress"></span></div>
   <div class="row-between tiny muted"><span data-i18n="sessionProgress">تقدم الجلسة</span><span id="miningTime">—</span></div>
   <div class="divider"></div>
-  <button class="btn btn-gold btn-block" id="miningButton" onclick="miningAction" data-i18n="startMining">بدء التعدين</button>
+  <button class="btn btn-gold btn-block" id="miningButton" onclick="miningAction()" data-i18n="startMining">بدء التعدين</button>
  </div>
  <div class="section-head"><div class="section-title" data-i18n="miningUpgrades">ترقيات التعدين</div><button class="section-link" onclick="loadUpgrades()" data-i18n="refresh">تحديث</button></div>
  <div id="upgradeList"><div class="loading">جارٍ تحميل الترقيات…</div></div>
@@ -272,7 +269,6 @@ label{font-size:11px;color:#c6bda9;display:block}
 
 <div class="footer">TASK MINE · TM COINS · EARN BY COMPLETING TASKS</div>
 </div>
-
 <nav class="nav"><div class="nav-inner">
  <button class="nav-btn active" data-page="home" onclick="showPage('home')"><span class="ni">⌂</span><span data-i18n="home">الرئيسية</span></button>
  <button class="nav-btn" data-page="tasks" onclick="showPage('tasks')"><span class="ni">▤</span><span data-i18n="tasks">المهام</span></button>
@@ -281,8 +277,6 @@ label{font-size:11px;color:#c6bda9;display:block}
  <button class="nav-btn" data-page="profile" onclick="showPage('profile')"><span class="ni">☻</span><span data-i18n="myAccount">حسابي</span></button>
 </div></nav>
 <div id="toast" class="toast"></div>
-
-
 <script>
 (() => {
 'use strict';
@@ -472,9 +466,7 @@ const words={
  }
 };
 
-function t(key){
- return words[state.language]?.[key]??words.ar[key]??key;
-}
+function t(key){return words[state.language]?.[key]??words.ar[key]??key}
 window.t=t;
 
 function applyLanguage(){
@@ -518,7 +510,7 @@ function toast(message){
 function num(value){
  if(value===null||value===undefined||value==='')return '—';
  const n=Number(value);
- return Number.isFinite(n)?n.toLocaleString(state.language==='ar'?'en-US':'en-US'):'—';
+ return Number.isFinite(n)?n.toLocaleString('en-US'):'—';
 }
 function escapeHtml(value){
  return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -548,9 +540,7 @@ function listOf(data){
  }
  return [];
 }
-function telegramUser(){
- return tg?.initDataUnsafe?.user||{};
-}
+function telegramUser(){return tg?.initDataUnsafe?.user||{}}
 function pick(...values){
  for(const value of values)if(value!==undefined&&value!==null&&value!=='')return value;
  return null;
@@ -563,7 +553,8 @@ function showPage(name){
  const loaders={
   tasks:()=>{loadTasks();loadMySubmissions()},
   campaigns:loadCampaigns,wallet:loadTransactions,daily:loadDaily,
-  mining:()=>{loadMining();loadUpgrades()},referrals:()=>{loadReferrals();loadRequiredChannels()}
+  mining:()=>{loadMining();loadUpgrades()},
+  referrals:()=>{loadReferrals();loadRequiredChannels()}
  };
  if(loaders[name])loaders[name]();
 }
@@ -578,7 +569,6 @@ function renderMe(data){
  const username=pick(user.username,data.username,tgUser.username);
  const fullName=pick(user.full_name,user.display_name,data.full_name,data.name,
   [first,last].filter(Boolean).join(' '),username?'@'+username:null,'TASK MINE Member');
-
  const balance=pick(
   data.tm_balance,data.tmBalance,data.task_balance,data.coins,
   user.tm_balance,user.tmBalance,user.task_balance,user.coins,
@@ -606,7 +596,6 @@ function renderMe(data){
   $('homeNotice').textContent=t('balanceUnavailable');
  }
  $('mpBalance').textContent=num(mp)+' MP';
-
  $('statTasks').textContent=num(pick(data.completed_tasks,data.tasks_completed,user.completed_tasks,0));
  $('statReferrals').textContent=num(pick(data.referrals_count,data.referral_count,user.referrals_count,0));
  $('statCampaigns').textContent=num(pick(data.campaigns_count,data.campaign_count,user.campaigns_count,0));
@@ -724,39 +713,35 @@ window.submitProof=async taskId=>{
  if(!proof)return toast(t('enterProof'));
  try{
   const result=await api('/api/submissions',{method:'POST',body:{task_id:taskId,proof}});
-  toast(result.message||t('proofSent'));input.value='';await loadMySubmissions();
- }catch(error){toast(t('proofFailed')+error.message)}
-
-/* ================================
-   TASK MINE - PART 3
-   تابع داخل نفس السكربت
+  toast(result.message||t('proofSent'));
+  input.value='';
+  await loadMySubmissions();
+ }catch(error){
+  toast(t('proofFailed')+error.message);
+ }
+};
+ /* ================================
+   أدوات مساعدة
 ================================ */
-
-/* أدوات مساعدة */
 function setText(id,value){
- const el=$(id);
- if(el)el.textContent=value;
+ const el=$(id);if(el)el.textContent=value;
 }
 function setHTML(id,value){
- const el=$(id);
- if(el)el.innerHTML=value;
+ const el=$(id);if(el)el.innerHTML=value;
 }
-function getValue(id){
- return $(id)?.value?.trim()||'';
-}
+function getValue(id){return $(id)?.value?.trim()||''}
 function getNumber(id,fallback=0){
  const value=Number(getValue(id));
  return Number.isFinite(value)?value:fallback;
 }
-function safeArray(data){
- return Array.isArray(data)?data:listOf(data);
-}
+function safeArray(data){return Array.isArray(data)?data:listOf(data)}
 
 /* ================================
    المكافأة اليومية
 ================================ */
 async function loadDaily(){
- setHTML('dailyContent','<div class="loading">'+t('loading')+'</div>');
+ const button=$('dailyButton');
+ if(button)button.disabled=true;
  try{
   const data=await api('/api/daily');
   state.daily=data;
@@ -764,24 +749,21 @@ async function loadDaily(){
   const available=!!pick(data.available,data.can_claim,!claimed);
   const status=claimed?t('dailyClaimed'):(available?t('ready'):t('back24'));
   setText('dailyStatus',status);
-  setText('dailyRewardStatus',status);
-  const button=$('claimDailyBtn');
+  setText('dailyCountdown',pick(data.countdown,data.remaining,data.next_claim_in,status));
   if(button){
    button.disabled=!available;
    button.textContent=t('claimFive');
   }
-  setHTML('dailyContent',
-   '<div class="card"><div class="row-between"><b>'+t('dailyAttendance')+
-   '</b><span class="reward">+5 TM</span></div><p class="muted tiny">'+
-   t('dailyFive')+'</p><p>'+escapeHtml(status)+'</p></div>');
  }catch(error){
-  setHTML('dailyContent','<div class="empty">'+escapeHtml(error.message)+'</div>');
+  setText('dailyStatus',t('offline'));
+  setText('dailyCountdown',error.message);
+  if(button)button.disabled=true;
  }
 }
 window.loadDaily=loadDaily;
 
 async function claimDaily(){
- const button=$('claimDailyBtn');
+ const button=$('dailyButton');
  if(button)button.disabled=true;
  try{
   const result=await api('/api/daily-claim',{method:'POST',body:{}});
@@ -789,7 +771,7 @@ async function claimDaily(){
   await Promise.all([loadDaily(),loadMe(),loadTransactions()]);
  }catch(error){
   toast(t('notEligible')+error.message);
-  if(button)button.disabled=false;
+  await loadDaily();
  }
 }
 window.claimDaily=claimDaily;
@@ -798,7 +780,8 @@ window.claimDaily=claimDaily;
    التعدين و Mine Power
 ================================ */
 async function loadMining(){
- setHTML('miningContent','<div class="loading">'+t('loading')+'</div>');
+ const button=$('miningButton');
+ if(button)button.disabled=true;
  try{
   const data=await api('/api/mining');
   state.mining=data;
@@ -806,36 +789,40 @@ async function loadMining(){
   const active=!!pick(data.active,data.is_mining,data.mining_active,false);
   setText('mpBalance',num(mp)+' MP');
   setText('miningStatus',active?t('miningActive'):t('miningInactive'));
-  setText('totalMP',num(pick(data.total_earned,data.total_mp,data.total,0))+' MP');
-  setText('sessionProgress',pick(data.progress,data.session_progress,'—'));
-  const button=$('miningActionBtn');
+  setText('miningEarned',num(pick(data.total_earned,data.total_mp,data.total,0))+' MP');
+
+  const progress=Number(pick(data.progress,data.session_progress,0));
+  const progressValue=Number.isFinite(progress)?Math.max(0,Math.min(100,progress)):0;
+  const progressBar=$('miningProgress');
+  if(progressBar)progressBar.style.width=progressValue+'%';
+
+  setText('miningTime',pick(data.remaining_time,data.time_remaining,data.duration,'—'));
+
   if(button){
    button.textContent=active?t('stopMining'):t('startMining');
    button.dataset.action=active?'stop':'start';
+   button.disabled=false;
   }
-  setHTML('miningContent',
-   '<div class="card"><div class="row-between"><b>'+t('mpBalance')+
-   '</b><span class="reward">'+num(mp)+' MP</span></div><p class="tiny muted">'+
-   t('miningSub')+'</p><p>'+t('miningStatus')+': '+
-   (active?t('miningActive'):t('miningInactive'))+'</p></div>');
  }catch(error){
-  setHTML('miningContent','<div class="empty">'+escapeHtml(error.message)+'</div>');
+  setText('miningStatus',t('offline'));
+  setText('miningTime',error.message);
+  if(button)button.disabled=true;
  }
 }
 window.loadMining=loadMining;
 
 async function miningAction(action){
- const button=$('miningActionBtn');
+ const button=$('miningButton');
  const selected=action||button?.dataset.action||
-  (state.mining?.active?'stop':'start');
+  (state.mining?.active||state.mining?.is_mining?'stop':'start');
+ if(button)button.disabled=true;
  try{
-  const result=await api('/api/mining/'+selected,{
-   method:'POST',body:{}
-  });
+  const result=await api('/api/mining/'+selected,{method:'POST',body:{}});
   toast(result.message||t('taskStarted'));
   await Promise.all([loadMining(),loadMe()]);
  }catch(error){
   toast(t('serverError')+error.message);
+  if(button)button.disabled=false;
  }
 }
 window.miningAction=miningAction;
@@ -850,8 +837,7 @@ async function loadUpgrades(){
   state.upgrades=safeArray(data);
   renderUpgrades();
  }catch(error){
-  setHTML('upgradeList','<div class="empty">'+t('upgradeFailedLoad')+
-   ' '+escapeHtml(error.message)+'</div>');
+  setHTML('upgradeList','<div class="empty">'+t('upgradeFailedLoad')+' '+escapeHtml(error.message)+'</div>');
  }
 }
 window.loadUpgrades=loadUpgrades;
@@ -874,8 +860,7 @@ function renderUpgrades(){
    </div>
    <p class="tiny muted">${escapeHtml(item.description||t('upgradeDescription'))}</p>
    <p class="tiny">${t('level')}: ${escapeHtml(level)}</p>
-   <button class="btn btn-gold btn-block"
-    onclick="buyUpgrade('${escapeAttr(id)}')">${t('buyMP')}</button>
+   <button class="btn btn-gold btn-block" onclick="buyUpgrade('${escapeAttr(id)}')">${t('buyMP')}</button>
   </div>`;
  }).join('');
 }
@@ -905,16 +890,16 @@ async function loadReferrals(){
   const items=safeArray(data);
   const link=pick(data.referral_link,data.invite_link,data.url,
    state.me?.referral_link,state.me?.user?.referral_link);
-  if(link){
-   setText('refLink',link);
-   const input=$('referralInput');
-   if(input)input.value=link;
-  }
+  if(link)setText('refLink',link);
+
+  setText('refCount',num(pick(data.count,data.total,items.length)));
+  setText('refEarned',num(pick(data.earned,data.total_rewards,data.rewarded,0)));
+
   setHTML('referralList',items.length?items.map(item=>{
    const name=pick(item.username,item.first_name,item.name,t('referralUser'));
    const status=item.status||'pending';
    return `<div class="card row-between">
-    <b>${escapeHtml(String(name).replace(/^@/,'@'))}</b>
+    <b>${escapeHtml(String(name))}</b>
     <span class="tiny">${escapeHtml(
      status==='approved'?t('approved'):
      status==='pending'?t('referralPending'):status
@@ -922,16 +907,14 @@ async function loadReferrals(){
    </div>`;
   }).join(''):'<div class="card empty">'+t('noReferrals')+'</div>');
  }catch(error){
-  setHTML('referralList','<div class="empty">'+t('referralFailed')+
-   ' '+escapeHtml(error.message)+'</div>');
+  setHTML('referralList','<div class="empty">'+t('referralFailed')+' '+escapeHtml(error.message)+'</div>');
  }
 }
 window.loadReferrals=loadReferrals;
 
 async function copyReferral(){
- const link=getValue('referralInput')||
-  $('refLink')?.textContent||'';
- if(!link||link==='—')return toast(t('noReferral'));
+ const link=$('refLink')?.textContent?.trim()||'';
+ if(!link||link==='—'||link==='جارٍ التحميل…')return toast(t('noReferral'));
  try{
   if(navigator.clipboard?.writeText){
    await navigator.clipboard.writeText(link);
@@ -949,14 +932,14 @@ async function copyReferral(){
 window.copyReferral=copyReferral;
 
 function shareReferral(){
- const link=getValue('referralInput')||$('refLink')?.textContent||'';
- if(!link||link==='—')return toast(t('noReferral'));
- const text=t('shareText')+' '+link;
+ const link=$('refLink')?.textContent?.trim()||'';
+ if(!link||link==='—'||link==='جارٍ التحميل…')return toast(t('noReferral'));
+ const shareMessage=t('shareText');
  if(tg?.openTelegramLink){
   tg.openTelegramLink('https://t.me/share/url?url='+
-   encodeURIComponent(link)+'&text='+encodeURIComponent(t('shareText')));
+   encodeURIComponent(link)+'&text='+encodeURIComponent(shareMessage));
  }else if(navigator.share){
-  navigator.share({text,url:link}).catch(()=>{});
+  navigator.share({text:shareMessage,url:link}).catch(()=>{});
  }else{
   copyReferral();
  }
@@ -967,11 +950,11 @@ window.shareReferral=shareReferral;
    قنوات الاشتراك الإجباري
 ================================ */
 async function loadRequiredChannels(){
- setHTML('requiredChannelsList','<div class="loading">'+t('requiredLoading')+'</div>');
+ setHTML('requiredChannels','<div class="loading">'+t('requiredLoading')+'</div>');
  try{
   const data=await api('/api/channels');
   const channels=safeArray(data);
-  setHTML('requiredChannelsList',channels.length?channels.map(channel=>{
+  setHTML('requiredChannels',channels.length?channels.map(channel=>{
    const title=channel.title||channel.name||channel.username||t('requiredChannels');
    const url=channel.url||channel.invite_link||
     (channel.username?'https://t.me/'+String(channel.username).replace('@',''):'#');
@@ -981,8 +964,7 @@ async function loadRequiredChannels(){
    </div>`;
   }).join(''):'<div class="card empty">'+t('noChannels')+'</div>');
  }catch(error){
-  setHTML('requiredChannelsList','<div class="empty">'+t('channelsFailed')+
-   ' '+escapeHtml(error.message)+'</div>');
+  setHTML('requiredChannels','<div class="empty">'+t('channelsFailed')+' '+escapeHtml(error.message)+'</div>');
  }
 }
 window.loadRequiredChannels=loadRequiredChannels;
@@ -997,8 +979,7 @@ async function loadCampaigns(){
   state.campaigns=safeArray(data);
   renderCampaigns();
  }catch(error){
-  setHTML('campaignList','<div class="empty">'+t('campaignLoadFailed')+
-   escapeHtml(error.message)+'</div>');
+  setHTML('campaignList','<div class="empty">'+t('campaignLoadFailed')+escapeHtml(error.message)+'</div>');
  }
 }
 window.loadCampaigns=loadCampaigns;
@@ -1027,9 +1008,7 @@ function renderCampaigns(){
    <p class="tiny muted">${escapeHtml(campaign.description||campaign.instructions||'')}</p>
    <div class="tiny muted">${escapeHtml(platform)} · ${t('performers')}: ${escapeHtml(target)}</div>
    ${owner?'<p class="tiny muted">'+t('owner')+': '+escapeHtml(String(owner).startsWith('@')?owner:'@'+owner)+'</p>':''}
-   <button class="btn btn-gold btn-block" onclick="joinCampaign('${escapeAttr(id)}')">
-    ${t('joinTask')}
-   </button>
+   <button class="btn btn-gold btn-block" onclick="joinCampaign('${escapeAttr(id)}')">${t('joinTask')}</button>
   </div>`;
  }).join('');
 }
@@ -1060,7 +1039,7 @@ async function createCampaign(){
  const platform=getValue('campaignPlatform');
  const type=getValue('campaignType');
  const url=getValue('campaignUrl');
- const instructions=getValue('campaignInstructions');
+ const instructions=getValue('campaignDescription');
  const reward=getNumber('campaignReward',0);
  const target=getNumber('campaignTarget',0);
 
@@ -1075,7 +1054,7 @@ async function createCampaign(){
  const cost=reward*target;
  if(!confirm(t('confirmCost')+num(cost)+t('tm')))return;
 
- const button=$('createCampaignBtn');
+ const button=$('createCampaignButton');
  if(button)button.disabled=true;
  try{
   const result=await api('/api/campaigns',{
@@ -1091,9 +1070,17 @@ async function createCampaign(){
    }
   });
   toast(result.message||t('campaignSent'));
-  const form=$('campaignForm');
-  if(form)form.reset();
+
+  setText('campaignTitle','');
+  setText('campaignUrl','');
+  setText('campaignDescription','');
+  $('campaignTitle').value='';
+  $('campaignUrl').value='';
+  $('campaignDescription').value='';
+  $('campaignReward').value='5';
+  $('campaignTarget').value='10';
   updateCampaignCost();
+
   await Promise.all([loadMe(),loadCampaigns(),loadTransactions()]);
  }catch(error){
   toast(t('campaignFailed')+error.message);
@@ -1107,11 +1094,11 @@ window.createCampaign=createCampaign;
    سجل المعاملات
 ================================ */
 async function loadTransactions(){
- setHTML('transactionList','<div class="loading">'+t('loading')+'</div>');
+ setHTML('transactions','<div class="loading">'+t('loading')+'</div>');
  try{
   const data=await api('/api/transactions');
   state.transactions=safeArray(data);
-  const container=$('transactionList');
+  const container=$('transactions');
   if(!container)return;
   if(!state.transactions.length){
    container.innerHTML='<div class="card empty">'+t('noTransactions')+'</div>';
@@ -1127,8 +1114,7 @@ async function loadTransactions(){
    </div>`;
   }).join('');
  }catch(error){
-  setHTML('transactionList','<div class="empty">'+t('transactionsFailed')+
-   ' '+escapeHtml(error.message)+'</div>');
+  setHTML('transactions','<div class="empty">'+t('transactionsFailed')+' '+escapeHtml(error.message)+'</div>');
  }
 }
 window.loadTransactions=loadTransactions;
@@ -1159,7 +1145,7 @@ window.connectPlatform=connectPlatform;
    لوحة المالك
 ================================ */
 async function adminAction(section){
- const allowed=['overview','users','tasks','campaigns','proofs','requiredChannels'];
+ const allowed=['overview','users','tasks','campaigns','submissions','channels','transactions'];
  if(!allowed.includes(section))return;
  const container=$('adminContent');
  if(container)container.innerHTML='<div class="loading">'+t('adminLoading')+'</div>';
@@ -1181,8 +1167,7 @@ async function adminAction(section){
    </div>`;
   }).join('');
  }catch(error){
-  if(container)container.innerHTML='<div class="empty">'+t('adminFailed')+
-   escapeHtml(error.message)+'</div>';
+  if(container)container.innerHTML='<div class="empty">'+t('adminFailed')+escapeHtml(error.message)+'</div>';
  }
 }
 window.adminAction=adminAction;
@@ -1231,7 +1216,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(reward)reward.addEventListener('input',updateCampaignCost);
  if(target)target.addEventListener('input',updateCampaignCost);
 
- const miningButton=$('miningActionBtn');
+ const miningButton=$('miningButton');
  if(miningButton){
   miningButton.addEventListener('click',()=>miningAction());
  }
