@@ -1,0 +1,11 @@
+name = "taskmine-app"
+main = "Worker.js"
+compatibility_date = "2026-12-15"
+
+[vars]
+OWNER_TELEGRAM_ID = "8052667357"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "task-mine-db"
+database_id = "a3af93c4-e177-4f7f-bc49-546e6eeddb63"
